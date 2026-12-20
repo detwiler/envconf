@@ -2,6 +2,8 @@
 
 include $(top_srcdir)/rules.mk
 
+SUBDIRS = profile.d
+
 # data/script variables
 sshconf = config
 githubconf = github.conf

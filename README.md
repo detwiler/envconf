@@ -81,18 +81,18 @@ On WSL, configure locates npiperelay in the Windows setup location or on
 `~/.config/environment.d`. With a custom `--sysconfdir`, ensure that
 directory is used as the systemd user configuration directory.
 
-The environment file is read by the systemd user manager; shells started
-outside that manager may need to run
+The environment file is read by the systemd user manager. Envconf's login
+profile also selects the WSL socket, replacing any existing `SSH_AUTH_SOCK`,
+including a forwarded agent. Open a new login shell after installation, or
+set the variable in the current shell with
 `export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/wsl-ssh-agent.sock"`.
+Non-login shells inherit this setting from their parent; otherwise, set it
+manually.
 Run `ssh-add -L` in WSL to check the bridge and compare the offered key with
 the selected GPG authentication subkey. If systemd is unavailable, enable it
 in the distribution's `/etc/wsl.conf`, run `wsl --shutdown`, and retry.
 For bridge errors, check `systemctl --user status wsl-ssh-agent.socket` and
 `journalctl --user -u 'wsl-ssh-agent@*'`.
-
-If you ran the earlier Windows setup that installed `envconf-wsl-ssh-agent`
-units, disable that socket and remove those units and its marked `.bashrc`
-export before using the autotools-installed bridge.
 
 The configuration is rerunnable; package versions are not pinned, and
 reapplying it does not automatically upgrade already-installed packages. It

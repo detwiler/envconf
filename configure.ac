@@ -509,6 +509,7 @@ AC_CONFIG_FILES([Makefile
                  data/scl/Makefile
                  data/scl/profile.d/Makefile
                  data/ssh/Makefile
+                 data/ssh/profile.d/Makefile
                  data/vim/Makefile
                  data/vim/bashrc.d/Makefile
                  data/vim/profile.d/Makefile
