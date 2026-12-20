@@ -1,0 +1,11 @@
+[Unit]
+Description=SSH agent socket bridged to Windows gpg-agent
+
+[Socket]
+ListenStream=%t/wsl-ssh-agent.sock
+SocketMode=0600
+DirectoryMode=0700
+Accept=yes
+
+[Install]
+WantedBy=sockets.target

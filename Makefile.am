@@ -24,6 +24,8 @@ CLEANFILES = $(pkg_name) \
 
 EXTRA_DIST = m4/gnulib-cache.m4 \
 	     $(pkg_name) \
+	     data/wsl/configuration.winget \
+	     data/wsl/setup.ps1 \
 	     README.md \
 	     $(version_stamp)
 

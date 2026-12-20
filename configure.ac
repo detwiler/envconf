@@ -51,6 +51,18 @@ QH_VAR_ENSURE([CONTAINER_ENV_FILE],
 	      [path to container environment file],
               [/run/.containerenv])
 
+### Checks for the system. ###
+
+AC_MSG_CHECKING([whether running under WSL])
+AS_IF([ec_uname_release=`uname -r`],
+      [],
+      [AC_MSG_ERROR([failed to determine kernel release with uname -r])])
+AS_CASE([$ec_uname_release],
+        [*[[Mm]]icrosoft*|*[[Ww]][[Ss]][[Ll]]*], [have_wsl=yes],
+        [have_wsl=no])
+AC_MSG_RESULT([$have_wsl])
+AM_CONDITIONAL([HAVE_WSL], [test "x$have_wsl" = xyes])
+
 ### Checks for programs. ###
 
 AC_PROG_CC
@@ -187,12 +199,13 @@ AM_CONDITIONAL([HAVE_CURL], [test "x$CURL" != xno])
 ## gpg ##
 
 AC_ARG_VAR([GPG], [gpg program])
-AC_CHECK_PROGS([GPG], [gpg2 gpg], [gpg])
+AC_CHECK_PROGS([GPG], [gpg], [gpg])
 AM_CONDITIONAL([HAVE_GPG], [test "x$GPG" != x])
-
-# gpg2 #
-AM_CONDITIONAL([HAVE_GPG2], [test "x$GPG" = xgpg2])
-AM_COND_IF([HAVE_GPG2], [AC_CONFIG_FILES([data/gnupg/bashrc.d/gpg2.sh])])
+AM_COND_IF([HAVE_GPG],
+           [GPG_SHELL_QUOTED=$(printf '%s' "$GPG" | $SED "s/'/'\\\\''/g")
+            AC_SUBST([GPG_SHELL_QUOTED])
+            AC_CONFIG_FILES([data/gnupg/bashrc.d/gpg.sh
+                             data/gnupg/bashrc.d/test-gpg-alias.sh])])
 
 ## git ##
 
@@ -209,7 +222,7 @@ AM_COND_IF([HAVE_GIT],
                           [$USER@$HOSTNAME])
             QH_VAR_ENSURE([GIT_SIGNING_KEY],
                           [git author gpg signing key],
-                          [`$GPG --list-key $GIT_AUTHOR_EMAIL 2>/dev/null | $SED '2{s/\s*//;q};d'`])])
+                          [`"$GPG" --list-key "$GIT_AUTHOR_EMAIL" 2>/dev/null | $SED '2{s/\s*//;q};d'`])])
 AM_CONDITIONAL([HAVE_GIT_SIGNING_KEY], [test "x$GIT_SIGNING_KEY" != x])
 AM_COND_IF([HAVE_GIT_SIGNING_KEY],
            [GIT_SIGNING_KEY_FILE=data/git/gitconfig-signing-key
@@ -291,6 +304,40 @@ AM_COND_IF([HAVE_GREP_COLOR],
 AC_ARG_VAR([MINICOM], [minicom program])
 AC_CHECK_PROGS([MINICOM], [minicom], [no])
 AM_CONDITIONAL([HAVE_MINICOM], [test "x$MINICOM" != xno])
+
+## npiperelay ##
+
+AC_ARG_VAR([NPIPERELAY], [absolute path to npiperelay.exe])
+AM_COND_IF([HAVE_WSL],
+           [ec_npiperelay_path=$PATH
+            AS_IF([test -z "$NPIPERELAY"],
+                  [AS_IF([command -v powershell.exe >/dev/null 2>&1 &&
+                          command -v wslpath >/dev/null 2>&1 &&
+                          ec_localappdata=`powershell.exe -NoProfile -NonInteractive -Command \
+                            '[[Console]]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); [[Console]]::Write([[Environment]]::GetFolderPath("LocalApplicationData"))'` &&
+                          test -n "$ec_localappdata" &&
+                          ec_localappdata=`wslpath -u "$ec_localappdata"`],
+                         [ec_npiperelay_path="$ec_localappdata/Programs/npiperelay$PATH_SEPARATOR$PATH"],
+                         [AC_MSG_WARN([could not determine Windows LocalAppData; searching PATH for npiperelay.exe])])])
+            AC_CHECK_PROGS([NPIPERELAY], [npiperelay.exe], [no], [$ec_npiperelay_path])
+            AS_IF([test "x$NPIPERELAY" = xno],
+                  [AC_MSG_ERROR([npiperelay.exe not found; run Windows setup.ps1 or set NPIPERELAY to its absolute path])])
+            AS_CASE([$NPIPERELAY],
+                    [/*], [NPIPERELAY_PATH=$NPIPERELAY],
+                    [npiperelay.exe], [AC_PATH_PROG([NPIPERELAY_PATH], [npiperelay.exe], [no], [$ec_npiperelay_path])],
+                    [AC_MSG_ERROR([NPIPERELAY must be an absolute path])])
+            AS_CASE([$NPIPERELAY_PATH],
+                    [/*], [],
+                    [AC_MSG_ERROR([NPIPERELAY must resolve to an absolute executable path])])
+            AS_IF([test ! -f "$NPIPERELAY_PATH" || test ! -x "$NPIPERELAY_PATH"],
+                  [AC_MSG_ERROR([npiperelay.exe is not an executable file: $NPIPERELAY_PATH])])
+            AS_CASE([$NPIPERELAY_PATH],
+                    [*'
+'*], [AC_MSG_ERROR([npiperelay.exe path must not contain a newline])])
+            NPIPERELAY_SYSTEMD=$(printf '%s\n' "$NPIPERELAY_PATH" |
+                                 $SED 's/\\/\\\\/g; s/"/\\"/g; s/%/%%/g')
+            AC_SUBST([NPIPERELAY_SYSTEMD])
+            AC_CONFIG_FILES([data/ssh/wsl-ssh-agent@.service])])
 
 ## ruby ##
 

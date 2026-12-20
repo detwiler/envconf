@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+GPG_EXPECTED='@GPG_SHELL_QUOTED@'
+export GPG_EXPECTED
+
+bash --noprofile --norc -c '
+  . ./gpg.sh
+  expected=$(printf "%q" "$GPG_EXPECTED")
+  if [[ ${BASH_ALIASES[gpg]} != "$expected" ]]; then
+    printf "GPG alias does not match the configured executable\n" >&2
+    exit 1
+  fi
+'

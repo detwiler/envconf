@@ -1,0 +1,9 @@
+[Unit]
+Description=SSH agent bridge connection to Windows
+
+[Service]
+# Keep the relay path as an argument so systemd accepts special characters.
+ExecStart=:/bin/sh -c 'exec "$@"' envconf "@NPIPERELAY_SYSTEMD@" -ei -s //./pipe/openssh-ssh-agent
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal

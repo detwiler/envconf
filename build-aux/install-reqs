@@ -52,6 +52,8 @@ awscli
 clang-tools-extra
 ctags
 gcc-c++
+hostname
+openssl3-libs
 python3-devel
 python3-pip
 vim-enhanced

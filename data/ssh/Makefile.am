@@ -25,6 +25,14 @@ static_conf_data = $(githubconf) \
 
 dist_conf_DATA = $(static_conf_data)
 
+if HAVE_WSL
+systemduserdir = $(sysconfdir)/systemd/user
+environmentdir = $(sysconfdir)/environment.d
+dist_systemduser_DATA = wsl-ssh-agent.socket
+systemduser_DATA = wsl-ssh-agent@.service
+dist_environment_DATA = ssh-agent.conf
+endif
+
 # install/uninstall targets
 .PHONY: sshdir-perms
 sshdir-perms:

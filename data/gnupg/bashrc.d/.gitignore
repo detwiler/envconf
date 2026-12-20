@@ -1,4 +1,6 @@
 # .gitignore
 
 # generated data files
+gpg.sh
 gpg2.sh
+test-gpg-alias.sh

@@ -1,0 +1,3 @@
+# gpg.sh
+
+alias gpg="$(printf '%q' '@GPG_SHELL_QUOTED@')"
